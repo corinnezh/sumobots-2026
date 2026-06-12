@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sumobot Sensor View</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      background: #f5f4ef;
+      color: #1a1a1a;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 210px;
+      background: #eeecea;
+      border-right: 1px solid #dddbd6;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      margin-bottom: 6px;
+    }
+
+    .brand-icon {
+      width: 26px; height: 26px;
+      background: linear-gradient(135deg, #4e5e28, #7a8c3e);
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+    }
+
+    .brand-name { font-size: 14px; font-weight: 600; }
+
+    .sidebar-section {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #aaa9a4;
+      padding: 4px 12px;
+      margin-top: 6px;
+    }
+
+    .sidebar-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 7px 12px; border-radius: 7px;
+      font-size: 13px; color: #6b6b6b;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-item:hover  { background: #e4e2de; color: #1a1a1a; }
+    .sidebar-item.active { background: #dddbd6; color: #1a1a1a; }
+    .sidebar-item .icon  { font-size: 14px; width: 18px; text-align: center; }
+
+    #ble-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #d9534f; margin-left: auto; flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    #ble-dot.on { background: #5a7a2a; box-shadow: 0 0 5px #5a7a2a88; }
+
+    .sensor-pills {
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 0 12px; margin-top: 2px;
+    }
+    .pill { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #999; }
+    .pill-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #d0cec8; flex-shrink: 0;
+      transition: background 0.3s;
+    }
+    .pill-dot.on { background: #5a7a2a; }
+
+    .sidebar-footer {
+      margin-top: auto; padding: 10px 12px;
+      border-top: 1px solid #dddbd6;
+      font-size: 10.5px; color: #bbb;
+    }
+
+    /* ── Main ── */
+    #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+    #topbar {
+      height: 48px; border-bottom: 1px solid #dddbd6;
+      display: flex; align-items: center;
+      padding: 0 20px; gap: 14px; flex-shrink: 0;
+      background: #f5f4ef;
+    }
+    #topbar h1 { font-size: 13.5px; font-weight: 600; }
+    #ble-label { font-size: 12px; color: #aaa; }
+    #ble-label span { font-weight: 500; color: #d9534f; }
+    #ble-label span.on { color: #5a7a2a; }
+
+    .top-actions { margin-left: auto; display: flex; gap: 7px; }
+    .btn {
+      padding: 5px 12px; border: 1px solid #d8d6d0;
+      border-radius: 7px; background: #eeecea;
+      color: #555; font-size: 12px; cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: #e4e2de; border-color: #ccc; color: #1a1a1a; }
+    .btn.primary { background: #6b7a38; border-color: #6b7a38; color: #fff; }
+    .btn.primary:hover { background: #7a8c44; border-color: #7a8c44; }
+    .btn.danger  { background: #fdf0ee; border-color: #f0c8c0; color: #b03030; }
+    .btn.danger:hover { background: #fae4e0; }
+
+    /* ── Content ── */
+    #content {
+      flex: 1; overflow-y: auto;
+      padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* ── Grids row ── */
+    #grids-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .sensor-card {
+      background: #fff;
+      border: 1px solid #e2e0da;
+      border-radius: 11px;
+      padding: 14px;
+      display: flex; flex-direction: column;
+    }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px; flex-shrink: 0;
+    }
+    .card-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #bbb; }
+    .card-range  { font-size: 10.5px; color: #bbb; font-variant-numeric: tabular-nums; }
+
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      aspect-ratio: 1;
+    }
+
+    .zone {
+      aspect-ratio: 1;
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      background: #e8e6e0;
+      transition: background 0.15s;
+      position: relative; cursor: default;
+    }
+    .zone.closest { outline: 2px solid #00000033; outline-offset: -2px; }
+    .zone:hover::after {
+      content: attr(data-mm) ' mm';
+      position: absolute; bottom: calc(100% + 5px); left: 50%;
+      transform: translateX(-50%);
+      background: #fff; border: 1px solid #ddd; border-radius: 5px;
+      padding: 3px 7px; font-size: 10px; white-space: nowrap;
+      z-index: 10; pointer-events: none; color: #333;
+    }
+
+    .legend {
+      display: flex; align-items: center; gap: 7px;
+      margin-top: 8px; font-size: 9.5px; color: #ccc; flex-shrink: 0;
+    }
+    .legend-bar {
+      flex: 1; height: 4px; border-radius: 2px;
+      background: linear-gradient(to right, hsl(0,90%,50%), hsl(55,90%,50%));
+    }
+
+    /* inline mini-stats under each grid */
+    .mini-stats {
+      display: flex; margin-top: 8px; flex-shrink: 0;
+      border-top: 1px solid #f0eeea; padding-top: 8px;
+    }
+    .mini-stat { flex: 1; text-align: center; }
+    .mini-stat + .mini-stat { border-left: 1px solid #f0eeea; }
+    .ms-label { font-size: 9px; color: #ccc; text-transform: uppercase; letter-spacing: 0.06em; }
+    .ms-value { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: #333; }
+    .ms-unit  { font-size: 9px; color: #ccc; }
+
+    /* ── IR strip ── */
+    #ir-card {
+      flex-shrink: 0;
+      background: #fff;
+      border: 1px solid #e2e0da;
+      border-radius: 11px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    #ir-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #bbb; flex-shrink: 0; }
+
+    #ir-content {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+    }
+
+    .ir-block { display: flex; align-items: center; gap: 12px; }
+    .ir-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #bbb; font-weight: 500; }
+
+    .ir-dot {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #e8e6e0; border: 2.5px solid #d8d6d0;
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+      flex-shrink: 0;
+    }
+    .ir-dot.safe { background: #e0f0d4; border-color: #5a7a2a; box-shadow: 0 0 10px #5a7a2a33; }
+    .ir-dot.edge { background: #fde8e8; border-color: #d9534f; box-shadow: 0 0 10px #d9534f33; }
+
+    .ir-status { font-size: 11px; font-weight: 700; color: #ccc; letter-spacing: 0.04em; min-width: 60px; }
+    .ir-status.safe { color: #5a7a2a; }
+    .ir-status.edge { color: #d9534f; }
+
+    /* robot SVG sits between the two sensor blocks */
+    #robot-svg { flex-shrink: 0; }
+
+    /* scrollbar (fallback) */
+    #content::-webkit-scrollbar { width: 5px; }
+    #content::-webkit-scrollbar-thumb { background: #d8d6d0; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<nav id="sidebar">
+  <div class="brand">
+    <div class="brand-icon">&#9711;</div>
+    <span class="brand-name">Sumobot</span>
+  </div>
+
+  <div class="sidebar-section">Views</div>
+  <div class="sidebar-item active">
+    <span class="icon">&#9729;</span> Sensor View
+  </div>
+  <div class="sidebar-item">
+    <span class="icon">&#9881;</span> Settings
+  </div>
+
+  <div class="sidebar-section">Connection</div>
+  <div class="sidebar-item" onclick="connect()">
+    <span class="icon">&#9654;</span> Connect BLE
+    <div id="ble-dot"></div>
+  </div>
+  <div class="sidebar-item" onclick="disconnect()">
+    <span class="icon">&#9632;</span> Disconnect
+  </div>
+
+  <div class="sidebar-section">Sensors</div>
+  <div class="sensor-pills">
+    <div class="pill"><div class="pill-dot" id="pill-0"></div> Front</div>
+    <div class="pill"><div class="pill-dot" id="pill-1"></div> Left</div>
+    <div class="pill"><div class="pill-dot" id="pill-2"></div> Right</div>
+    <div class="pill"><div class="pill-dot" id="pill-ir"></div> IR Edge</div>
+  </div>
+
+  <div class="sidebar-footer">VL53L5CX &bull; 3 &times; 4&times;4 &bull; 2&times; IR</div>
+</nav>
+
+<!-- ── Main ── -->
+<div id="main">
+  <div id="topbar">
+    <h1>Distance Map</h1>
+    <div id="ble-label">BLE: <span id="ble-status-text">Disconnected</span></div>
+    <div class="top-actions">
+      <button class="btn" onclick="toggleDemo()" id="demo-btn">Demo mode</button>
+      <button class="btn primary" onclick="connect()">Connect</button>
+      <button class="btn danger"  onclick="disconnect()">Disconnect</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- 3 sensor grids -->
+    <div id="grids-row">
+
+      <div class="sensor-card">
+        <div class="card-header">
+          <div class="card-label">Left sensor</div>
+          <div class="card-range" id="range-1">— mm</div>
+        </div>
+        <div class="sensor-grid" id="grid-1"></div>
+        <div class="legend"><span>near</span><div class="legend-bar"></div><span>far</span></div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-label">Min</div><div class="ms-value" id="s1-min">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Max</div><div class="ms-value" id="s1-max">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Avg</div><div class="ms-value" id="s1-avg">—</div></div>
+        </div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="card-header">
+          <div class="card-label">Front sensor</div>
+          <div class="card-range" id="range-0">— mm</div>
+        </div>
+        <div class="sensor-grid" id="grid-0"></div>
+        <div class="legend"><span>near</span><div class="legend-bar"></div><span>far</span></div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-label">Min</div><div class="ms-value" id="s0-min">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Max</div><div class="ms-value" id="s0-max">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Avg</div><div class="ms-value" id="s0-avg">—</div></div>
+        </div>
+      </div>
+
+      <div class="sensor-card">
+        <div class="card-header">
+          <div class="card-label">Right sensor</div>
+          <div class="card-range" id="range-2">— mm</div>
+        </div>
+        <div class="sensor-grid" id="grid-2"></div>
+        <div class="legend"><span>near</span><div class="legend-bar"></div><span>far</span></div>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="ms-label">Min</div><div class="ms-value" id="s2-min">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Max</div><div class="ms-value" id="s2-max">—</div></div>
+          <div class="mini-stat"><div class="ms-label">Avg</div><div class="ms-value" id="s2-avg">—</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- IR strip -->
+    <div id="ir-card">
+      <div id="ir-title">IR Edge Sensors</div>
+      <div id="ir-content">
+
+        <div class="ir-block">
+          <div class="ir-dot" id="ir-left"></div>
+          <div>
+            <div class="ir-label">Left</div>
+            <div class="ir-status" id="ir-left-status">—</div>
+          </div>
+        </div>
+
+        <svg id="robot-svg" width="62" height="90" viewBox="0 0 90 130">
+          <rect x="5" y="5" width="80" height="120" rx="12" fill="#f0eeea" stroke="#dddbd6" stroke-width="1.5"/>
+          <!-- front arrow pointing up -->
+          <polygon points="45,12 36,28 54,28" fill="#dddbd6"/>
+          <!-- IR dots at front corners -->
+          <circle cx="20" cy="42" r="8" fill="#e8e6e0" stroke="#d0cec8" stroke-width="1.2" id="svg-ir-left"/>
+          <circle cx="70" cy="42" r="8" fill="#e8e6e0" stroke="#d0cec8" stroke-width="1.2" id="svg-ir-right"/>
+        </svg>
+
+        <div class="ir-block">
+          <div class="ir-dot" id="ir-right"></div>
+          <div>
+            <div class="ir-label">Right</div>
+            <div class="ir-status" id="ir-right-status">—</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const SERVICE_UUID = '19b10000-e8f2-537e-4f6c-d104768a1214';
+  const SENSOR_UUIDS = [
+    '19b10001-e8f2-537e-4f6c-d104768a1214',  // Front
+    '19b10003-e8f2-537e-4f6c-d104768a1214',  // Left
+    '19b10004-e8f2-537e-4f6c-d104768a1214',  // Right
+  ];
+  const IR_UUID = '19b10005-e8f2-537e-4f6c-d104768a1214';
+
+  let bleServer = null;
+  let sensorChars = [null, null, null];
+  let irChar = null;
+  let demoInterval = null, demoOn = false, demoT = 0;
+
+  // ── Build grids ──────────────────────────────────────────────
+  const allZones = [[], [], []];
+  for (let s = 0; s < 3; s++) {
+    const grid = document.getElementById('grid-' + s);
+    for (let i = 0; i < 16; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'zone';
+      cell.textContent = '—';
+      grid.appendChild(cell);
+      allZones[s].push(cell);
+    }
+  }
+
+  // ── Colour helpers ───────────────────────────────────────────
+  function distToColor(mm, minV, maxV) {
+    const t = Math.min(Math.max((mm - minV) / Math.max(maxV - minV, 1), 0), 1);
+    return `hsl(${t * 55},90%,50%)`;
+  }
+  function textColor(mm, minV, maxV) {
+    const t = (mm - minV) / Math.max(maxV - minV, 1);
+    return t > 0.7 ? '#7a5500' : '#fff';
+  }
+  function fmt(mm) { return mm >= 1000 ? (mm / 1000).toFixed(1) + 'm' : String(mm); }
+
+  // ── Update one sensor's grid ─────────────────────────────────
+  function updateGrid(s, values) {
+    const valid = values.filter(v => v > 0 && v < 9000);
+    if (!valid.length) return;
+    const minV = Math.min(...valid);
+    const maxV = Math.max(...valid);
+    const avgV = Math.round(valid.reduce((a, b) => a + b) / valid.length);
+    const minIdx = values.indexOf(minV);
+
+    document.getElementById('range-' + s).textContent = minV + '–' + maxV + ' mm';
+    document.getElementById('s' + s + '-min').innerHTML = fmt(minV) + '<span class="ms-unit">mm</span>';
+    document.getElementById('s' + s + '-max').innerHTML = fmt(maxV) + '<span class="ms-unit">mm</span>';
+    document.getElementById('s' + s + '-avg').innerHTML = fmt(avgV) + '<span class="ms-unit">mm</span>';
+    document.getElementById('pill-' + s).classList.add('on');
+
+    values.forEach((mm, i) => {
+      const cell = allZones[s][i];
+      const ok = mm > 0 && mm < 9000;
+      cell.style.background = ok ? distToColor(mm, minV, maxV) : '#eee';
+      cell.style.color      = ok ? textColor(mm, minV, maxV)   : '#ccc';
+      cell.textContent      = ok ? fmt(mm) : '—';
+      cell.setAttribute('data-mm', ok ? mm : '?');
+      cell.classList.toggle('closest', i === minIdx && ok);
+    });
+  }
+
+  // ── IR sensors ───────────────────────────────────────────────
+  function updateIR(leftEdge, rightEdge) {
+    setIRSide('left',  leftEdge,  'svg-ir-left');
+    setIRSide('right', rightEdge, 'svg-ir-right');
+    document.getElementById('pill-ir').classList.add('on');
+  }
+
+  function setIRSide(side, edge, svgId) {
+    const dot    = document.getElementById('ir-' + side);
+    const status = document.getElementById('ir-' + side + '-status');
+    const svgDot = document.getElementById(svgId);
+    const cls    = edge ? 'edge' : 'safe';
+    dot.className      = 'ir-dot ' + cls;
+    status.className   = 'ir-status ' + cls;
+    status.textContent = edge ? 'EDGE' : 'ON RING';
+    svgDot.setAttribute('fill',   edge ? '#fde8e8' : '#e0f0d4');
+    svgDot.setAttribute('stroke', edge ? '#d9534f' : '#5a7a2a');
+  }
+
+  function parseIRData(event) {
+    const byte = new DataView(event.target.value.buffer ?? event.target.value).getUint8(0);
+    updateIR(!!(byte & 0x01), !!(byte & 0x02));
+  }
+
+  // ── Parse ToF BLE notification ───────────────────────────────
+  function parseSensorData(event, s) {
+    const buf = event.target.value;
+    if (buf.byteLength === 32) {
+      const view = new DataView(buf.buffer ?? buf);
+      updateGrid(s, Array.from({ length: 16 }, (_, i) => view.getUint16(i * 2, true)));
+    }
+  }
+
+  // ── BLE ──────────────────────────────────────────────────────
+  function setStatus(on, label) {
+    const tx  = document.getElementById('ble-status-text');
+    const dot = document.getElementById('ble-dot');
+    tx.textContent = label;
+    tx.className   = on ? 'on' : '';
+    dot.className  = on ? 'on' : '';
+  }
+
+  async function connect() {
+    if (!navigator.bluetooth) { alert('Use Chrome or Edge.'); return; }
+    stopDemo();
+    try {
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'SUMOBOB' }],
+        optionalServices: [SERVICE_UUID]
+      });
+      device.addEventListener('gattserverdisconnected', () => {
+        setStatus(false, 'Disconnected');
+        ['pill-0','pill-1','pill-2','pill-ir'].forEach(id =>
+          document.getElementById(id).classList.remove('on'));
+      });
+      bleServer = await device.gatt.connect();
+      const svc = await bleServer.getPrimaryService(SERVICE_UUID);
+      for (let s = 0; s < 3; s++) {
+        try {
+          sensorChars[s] = await svc.getCharacteristic(SENSOR_UUIDS[s]);
+          sensorChars[s].addEventListener('characteristicvaluechanged', e => parseSensorData(e, s));
+          await sensorChars[s].startNotifications();
+        } catch { /* sensor not present */ }
+      }
+      try {
+        irChar = await svc.getCharacteristic(IR_UUID);
+        irChar.addEventListener('characteristicvaluechanged', parseIRData);
+        await irChar.startNotifications();
+      } catch { /* IR not present */ }
+      setStatus(true, 'Connected to ' + device.name);
+    } catch (e) {
+      setStatus(false, 'Failed: ' + e.message);
+    }
+  }
+
+  async function disconnect() {
+    for (const c of sensorChars) if (c) await c.stopNotifications().catch(() => {});
+    if (irChar) await irChar.stopNotifications().catch(() => {});
+    if (bleServer?.connected) bleServer.disconnect();
+    setStatus(false, 'Disconnected');
+    ['pill-0','pill-1','pill-2','pill-ir'].forEach(id =>
+      document.getElementById(id).classList.remove('on'));
+  }
+
+  // ── Demo mode ────────────────────────────────────────────────
+  function toggleDemo() { demoOn ? stopDemo() : startDemo(); }
+
+  function startDemo() {
+    demoOn = true;
+    document.getElementById('demo-btn').textContent = 'Stop demo';
+    setStatus(true, 'Demo mode');
+    demoInterval = setInterval(runDemoFrame, 180);
+  }
+
+  function stopDemo() {
+    demoOn = false;
+    document.getElementById('demo-btn').textContent = 'Demo mode';
+    clearInterval(demoInterval); demoInterval = null;
+    if (!bleServer?.connected) setStatus(false, 'Disconnected');
+  }
+
+  function runDemoFrame() {
+    demoT += 0.1;
+    const offsets = [0, Math.PI * 0.66, Math.PI * 1.33];
+    for (let s = 0; s < 3; s++) {
+      const o = offsets[s];
+      const vals = Array.from({ length: 16 }, (_, i) => {
+        const r = Math.floor(i / 4), c = i % 4;
+        const dx = c - 1.5 + Math.sin(demoT * 0.7 + o) * 1.2;
+        const dy = r - 1.5 + Math.cos(demoT * 0.5 + o) * 1.2;
+        const d  = Math.sqrt(dx * dx + dy * dy);
+        return Math.round(Math.max(50, 400 + d * 110 + Math.sin(demoT + d + o) * 70 + (Math.random() - 0.5) * 35));
+      });
+      updateGrid(s, vals);
+    }
+    updateIR(Math.sin(demoT * 0.4) > 0.85, Math.sin(demoT * 0.4 + 1.8) > 0.85);
+  }
+</script>
+</body>
+</html>
