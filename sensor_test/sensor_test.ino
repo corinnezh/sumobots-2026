@@ -1,25 +1,25 @@
 #include <Wire.h>
-#include <SparkFun_VL53L5CX_Library.h>
+#include <Adafruit_VL53L7CX.h>
 
-SparkFun_VL53L5CX sensor;
-VL53L5CX_ResultsData results;
+Adafruit_VL53L7CX sensor;
 
 void setup() {
   Serial.begin(115200);
   Wire.begin();
   Wire.setClock(400000);
 
-  if (!sensor.begin()) {
-    Serial.println("VL53L5CX not found. Check wiring.");
-    while (1);
+  if (!sensor.begin(0x29, &Wire)) {
+    Serial.println("VL53L7CX not found. Check wiring.");
+    while (1) { delay(1000); }
   }
 
-  sensor.setResolution(VL53L5CX_RESOLUTION_4X4);
+  sensor.setResolution(VL53L7CX_RESOLUTION_4X4);
   sensor.startRanging();
-  Serial.println("VL53L5CX ready");
+  Serial.println("VL53L7CX ready");
 }
 
 void loop() {
+  VL53L7CX_ResultsData results;
   if (sensor.isDataReady()) {
     if (sensor.getRangingData(&results)) {
       // Zone 7 is the center of the 4x4 grid

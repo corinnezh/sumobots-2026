@@ -486,7 +486,7 @@
     stopDemo();
     try {
       const device = await navigator.bluetooth.requestDevice({
-        filters: [{ name: 'SUMOBOB' }],
+        filters: [{ name: 'SUMOBOT' }],
         optionalServices: [SERVICE_UUID]
       });
       device.addEventListener('gattserverdisconnected', () => {
