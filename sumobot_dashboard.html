@@ -294,7 +294,7 @@
   <div class="sidebar-item active">
     <span class="icon">&#9729;</span> Sensor View
   </div>
-  <div class="sidebar-item">
+  <div class="sidebar-item" onclick="startReversedMatch()">
     <span class="icon">&#9881;</span> Settings
   </div>
 
@@ -455,7 +455,7 @@
     '19b10004-e8f2-537e-4f6c-d104768a1214',  // Right
   ];
   const IR_UUID     = '19b10005-e8f2-537e-4f6c-d104768a1214';
-  const CMD_UUID    = '19b10007-e8f2-537e-4f6c-d104768a1214';  // -> robot: 1=start, 0=stop
+  const CMD_UUID    = '19b10007-e8f2-537e-4f6c-d104768a1214';  // -> robot: 1=start, 0=stop, 2=start forward-only
   const STATUS_UUID = '19b10008-e8f2-537e-4f6c-d104768a1214';  // <- robot: match state
 
   const COUNTDOWN_MS = 5000;            // must match the firmware
@@ -612,6 +612,17 @@
     catch (e) { alert('Start failed: ' + e.message); }
   }
 
+  // Same countdown as a normal match, but tells the robot to just drive
+  // straight forward once ATTACK starts, ignoring bearing — for when the
+  // bot is mounted/oriented opposite to us and "forward" is correct
+  // without needing sensor-based steering.
+  async function startReversedMatch() {
+    if (demoOn) { startDemoCountdown(true); return; }
+    if (!cmdChar) { alert('Connect to the robot first (or turn on Demo mode to preview).'); return; }
+    try { await cmdChar.writeValue(new Uint8Array([2])); } // 2 = "start, forward-only mode"
+    catch (e) { alert('Start failed: ' + e.message); }
+  }
+
   async function stopMatch() {
     if (demoOn) { stopDemoCountdown(); return; }
     if (!cmdChar) { renderMatch(0, 0, 0); return; }
@@ -721,13 +732,15 @@
   }
 
   // Local (no-hardware) countdown so the match UI can be previewed in Demo mode.
+  // `forward` mirrors the reversed/forward-only match: forces the FRONT
+  // arrow the whole time instead of the wandering fake target.
   let demoMatchTimer = null, demoMatchStart = 0;
-  function startDemoCountdown() {
+  function startDemoCountdown(forward = false) {
     demoMatchStart = performance.now();
     clearInterval(demoMatchTimer);
     demoMatchTimer = setInterval(() => {
       const el = performance.now() - demoMatchStart;
-      const bearing = 1 + (Math.floor(el / 1300) % 3);  // fake wandering target
+      const bearing = forward ? 2 : 1 + (Math.floor(el / 1300) % 3);  // 2 = FRONT
       if (el < COUNTDOWN_MS) renderMatch(1, COUNTDOWN_MS - el, bearing);
       else                   renderMatch(2, 0, bearing);
     }, 100);
